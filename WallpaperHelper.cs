@@ -156,15 +156,19 @@ namespace StageManagerWin
 
                     using (Bitmap cropped = new Bitmap(outW, outH, PixelFormat.Format32bppArgb))
                     using (Graphics g = Graphics.FromImage(cropped))
+                    using (ImageAttributes ia = new ImageAttributes())
                     {
+                        ia.SetWrapMode(WrapMode.TileFlipXY);
+                        g.CompositingMode = CompositingMode.SourceCopy;
                         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                         g.SmoothingMode = SmoothingMode.HighQuality;
                         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                         g.DrawImage(
                             srcImg,
-                            new RectangleF(0, 0, outW, outH),
-                            new RectangleF(srcX, srcY, srcW, srcH),
-                            GraphicsUnit.Pixel);
+                            new Rectangle(0, 0, outW, outH),
+                            srcX, srcY, srcW, srcH,
+                            GraphicsUnit.Pixel,
+                            ia);
 
                         IntPtr hBitmap = cropped.GetHbitmap();
                         try
@@ -218,11 +222,12 @@ namespace StageManagerWin
                     double offsetX = (screenW - scaledW) / 2.0;
                     double offsetY = (screenH - scaledH) / 2.0;
 
-                    int padPx = 24;
-                    float srcX = (float)((regionX - padPx - offsetX) / scale);
-                    float srcY = (float)((regionY - padPx - offsetY) / scale);
-                    float srcW = (float)((regionW + padPx * 2) / scale);
-                    float srcH = (float)((regionH + padPx * 2) / scale);
+                    // Map requested screen region exactly back to source image coordinates
+                    // (NO out-of-bounds padPx that causes transparent black borders, and use TileFlipXY!)
+                    float srcX = (float)((regionX - offsetX) / scale);
+                    float srcY = (float)((regionY - offsetY) / scale);
+                    float srcW = (float)(regionW / scale);
+                    float srcH = (float)(regionH / scale);
 
                     int outW = Math.Max(48, Math.Min(480, (int)Math.Round(regionW / 3.0)));
                     int outH = Math.Max(48, Math.Min(480, (int)Math.Round(regionH / 3.0)));
@@ -230,13 +235,18 @@ namespace StageManagerWin
                     using (Bitmap bmp = new Bitmap(outW, outH, PixelFormat.Format32bppArgb))
                     {
                         using (Graphics g = Graphics.FromImage(bmp))
+                        using (ImageAttributes ia = new ImageAttributes())
                         {
-                            g.InterpolationMode = InterpolationMode.Bilinear;
+                            ia.SetWrapMode(WrapMode.TileFlipXY);
+                            g.CompositingMode = CompositingMode.SourceCopy;
+                            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                            g.PixelOffsetMode = PixelOffsetMode.Half;
                             g.DrawImage(
                                 srcImg,
-                                new RectangleF(0, 0, outW, outH),
-                                new RectangleF(srcX, srcY, srcW, srcH),
-                                GraphicsUnit.Pixel);
+                                new Rectangle(0, 0, outW, outH),
+                                srcX, srcY, srcW, srcH,
+                                GraphicsUnit.Pixel,
+                                ia);
                         }
 
                         int boxR = Math.Max(2, Math.Min(14, (int)Math.Round(blurRadiusDip / 4.2)));
@@ -373,13 +383,18 @@ namespace StageManagerWin
                     float srcH = (float)(screenH / scale);
 
                     using (Graphics g = Graphics.FromImage(bmp))
+                    using (ImageAttributes ia = new ImageAttributes())
                     {
+                        ia.SetWrapMode(WrapMode.TileFlipXY);
+                        g.CompositingMode = CompositingMode.SourceCopy;
                         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.Half;
                         g.DrawImage(
                             srcImg,
-                            new RectangleF(0, 0, outW, outH),
-                            new RectangleF(srcX, srcY, srcW, srcH),
-                            GraphicsUnit.Pixel);
+                            new Rectangle(0, 0, outW, outH),
+                            srcX, srcY, srcW, srcH,
+                            GraphicsUnit.Pixel,
+                            ia);
                     }
 
                     ApplyFastBoxBlur(bmp, 4, 2);

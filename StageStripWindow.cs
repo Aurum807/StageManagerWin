@@ -39,6 +39,7 @@ namespace StageManagerWin
         private bool _isRevealed;
         private bool _isAppBarRegistered;
         private bool _isClosingAnimated;
+        private bool _isExiting;
         private uint _appBarCallbackMsg;
         private HwndSource _hwndSource;
         private int _dockPxX;
@@ -62,6 +63,7 @@ namespace StageManagerWin
         private double _poolCornerRadius;
         private const int HOTKEY_ID = 0x4D53;
         private const int WM_WINDOWPOSCHANGING = 0x0046;
+        private const uint SWP_HIDEWINDOW = 0x0080;
         private static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
         private const double FEATHER_TAIL_DIP = 64.0;
 
@@ -328,7 +330,7 @@ namespace StageManagerWin
             _displayChangeDebounce.Tick += delegate
             {
                 _displayChangeDebounce.Stop();
-                if (!_settings.Enabled) return;
+                if (!_settings.Enabled || _isExiting || _isClosingAnimated) return;
                 UpdateGeometryAndBackdrop();
                 RefreshCards(false);
                 Action h = DisplayLayoutChanged;
@@ -455,9 +457,17 @@ namespace StageManagerWin
 
         private void ScheduleDisplayReLayout()
         {
-            if (!_settings.Enabled) return;
+            if (!_settings.Enabled || _isExiting || _isClosingAnimated) return;
             _displayChangeDebounce.Stop();
             _displayChangeDebounce.Start();
+        }
+
+        public void PrepareForExit()
+        {
+            _isExiting = true;
+            _edgePollTimer.Stop();
+            _displayChangeDebounce.Stop();
+            _clockTimer.Stop();
         }
 
         private void OnCardThumbnailUpdated(StageGroup grp)
@@ -795,29 +805,31 @@ namespace StageManagerWin
             int y = _dwmStartY + (int)Math.Round((_dwmEndY - _dwmStartY) * eased);
 
             uint flags = NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE;
-            if (t < 1.0) flags |= NativeMethods.SWP_ASYNCWINDOWPOS;
-
-            NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, flags);
-
-            if (t >= 1.0)
+            if (t < 1.0)
             {
-                bool wasShowing = _dwmSlideShowing;
-                Action cb = _dwmSlideOnComplete;
-                _dwmSlideOnComplete = null;
-                StopDwmSlide();
-
-                if (!wasShowing)
-                {
-                    _isClosingAnimated = false;
-                    Visibility = Visibility.Hidden;
-                    // Park HWND back at exact docked coords while hidden so WPF layout stays synced
-                    NativeMethods.SetWindowPos(
-                        hwnd, IntPtr.Zero, _dockPxX, _dockPxY, 0, 0,
-                        NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
-                }
-
-                if (cb != null) cb();
+                flags |= NativeMethods.SWP_ASYNCWINDOWPOS;
+                NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, flags);
+                return;
             }
+
+            bool wasShowing = _dwmSlideShowing;
+            Action cb = _dwmSlideOnComplete;
+            _dwmSlideOnComplete = null;
+            StopDwmSlide();
+
+            if (!wasShowing)
+            {
+                // Atomically park off-screen AND hide in one SetWindowPos call; NEVER snap back to (0,0) while hiding!
+                NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, _dwmEndX, _dwmEndY, 0, 0, flags | SWP_HIDEWINDOW);
+                _isClosingAnimated = false;
+                Visibility = Visibility.Hidden;
+            }
+            else
+            {
+                NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, _dwmEndX, _dwmEndY, 0, 0, flags);
+            }
+
+            if (cb != null) cb();
         }
 
         public void PlayShowAnimation()
@@ -879,6 +891,7 @@ namespace StageManagerWin
             }
 
             StopDwmSlide();
+            _displayChangeDebounce.Stop();
             _isClosingAnimated = true;
             _containerBorder.IsHitTestVisible = false;
             _isRevealed = false;
@@ -908,18 +921,31 @@ namespace StageManagerWin
 
         public void ApplySettingsUpdate(bool playEnterAnim)
         {
-            UpdateGeometryAndBackdrop();
-            if (!_settings.Enabled)
+            if (!_settings.Enabled || _isExiting)
             {
+                StopDwmSlide();
+                _displayChangeDebounce.Stop();
+                _isClosingAnimated = false;
+                _isRevealed = false;
                 Visibility = Visibility.Hidden;
+                UnregisterAppBar();
                 return;
             }
-            Visibility = Visibility.Visible;
-            RefreshCards(false);
-            if (!_settings.AutoHideStrip)
+
+            UpdateGeometryAndBackdrop();
+            if (!_settings.AutoHideStrip && playEnterAnim)
             {
-                if (playEnterAnim) PlayShowAnimation();
-                else ApplyStripRevealState(true, false);
+                RefreshCardsInternal(false, false);
+                PlayShowAnimation();
+            }
+            else
+            {
+                Visibility = Visibility.Visible;
+                RefreshCardsInternal(false, true);
+                if (!_settings.AutoHideStrip)
+                {
+                    ApplyStripRevealState(true, false);
+                }
             }
         }
 
@@ -930,13 +956,24 @@ namespace StageManagerWin
 
         public void RefreshCards(bool animated)
         {
-            if (!_settings.Enabled)
+            RefreshCardsInternal(animated, true);
+        }
+
+        private void RefreshCardsInternal(bool animated, bool ensureVisible)
+        {
+            if (!_settings.Enabled || _isExiting || _isClosingAnimated)
             {
-                Visibility = Visibility.Hidden;
+                if (!_isClosingAnimated && Visibility != Visibility.Hidden)
+                {
+                    Visibility = Visibility.Hidden;
+                }
                 return;
             }
 
-            Visibility = Visibility.Visible;
+            if (ensureVisible && Visibility != Visibility.Visible)
+            {
+                Visibility = Visibility.Visible;
+            }
             List<StageGroup> recent = _controller.GetRecentGroupsSnapshot();
 
             int maxCount = Math.Min(_settings.MaxRecentStages, recent.Count);
@@ -1117,6 +1154,7 @@ namespace StageManagerWin
 
         private void OnEdgePollTick(object sender, EventArgs e)
         {
+            if (_isExiting || _isClosingAnimated) return;
             if (!_settings.Enabled || !_settings.AutoHideStrip)
             {
                 if (!_isRevealed && _settings.Enabled)

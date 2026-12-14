@@ -20,6 +20,7 @@ namespace StageManagerWin
         private static Application _app;
         private static Forms.ToolStripMenuItem _toggleMenuItem;
         private static Forms.ToolStripMenuItem _modeMenuItem;
+        private static bool _isShuttingDown;
 
         private static void LogError(string context, Exception ex)
         {
@@ -222,22 +223,27 @@ namespace StageManagerWin
 
         private static void GracefulAnimatedExit()
         {
+            if (_isShuttingDown) return;
+            _isShuttingDown = true;
+
             if (_launchpadWindow != null)
             {
                 try { _launchpadWindow.Close(); } catch { }
                 _launchpadWindow = null;
             }
-            if (_stripWindow != null && _stripWindow.Visibility == Visibility.Visible)
+            if (_stripWindow != null)
             {
-                _stripWindow.PlayHideAnimation(delegate
+                _stripWindow.PrepareForExit();
+                if (_stripWindow.Visibility == Visibility.Visible)
                 {
-                    _app.Shutdown();
-                });
+                    _stripWindow.PlayHideAnimation(delegate
+                    {
+                        _app.Shutdown();
+                    });
+                    return;
+                }
             }
-            else
-            {
-                _app.Shutdown();
-            }
+            _app.Shutdown();
         }
 
         private static void ToggleStageManager()
