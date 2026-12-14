@@ -261,7 +261,7 @@ namespace StageManagerWin
             };
             pillRow.Children.Add(_modeSwitchBtn);
 
-            _settingsBtn = CreatePillButton("⚙", "打开台前调度设置 (快捷键 Ctrl+Alt+S 暂停/恢复)");
+            _settingsBtn = CreatePillButton("⚙", "打开台前调度设置 (快捷键 " + _settings.GetHotkeyDisplayText() + " 暂停/恢复)");
             _settingsBtn.Margin = new Thickness(4, 0, 0, 0);
             _settingsBtn.Click += delegate(object s, RoutedEventArgs e)
             {
@@ -499,11 +499,41 @@ namespace StageManagerWin
             {
                 _hwndSource.AddHook(WndProc);
                 _appBarCallbackMsg = NativeMethods.RegisterWindowMessage("StageManagerWin_AppBarMsg");
-                NativeMethods.RegisterHotKey(
-                    hwnd,
-                    HOTKEY_ID,
-                    NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT,
-                    (uint)0x53);
+                ReRegisterGlobalHotkey();
+            }
+        }
+
+        public void SuspendGlobalHotkey()
+        {
+            try
+            {
+                IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                if (hwnd != IntPtr.Zero)
+                {
+                    NativeMethods.UnregisterHotKey(hwnd, HOTKEY_ID);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public bool ReRegisterGlobalHotkey()
+        {
+            try
+            {
+                IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return false;
+                NativeMethods.UnregisterHotKey(hwnd, HOTKEY_ID);
+                uint mods, vk;
+                string disp;
+                AppSettings.GetHotkeySpec(_settings.ToggleHotkeyPreset, out mods, out vk, out disp);
+                _settingsBtn.ToolTip = "打开台前调度设置 (快捷键 " + disp + " 暂停/恢复)";
+                return NativeMethods.RegisterHotKey(hwnd, HOTKEY_ID, mods | NativeMethods.MOD_NOREPEAT, vk);
+            }
+            catch
+            {
+                return false;
             }
         }
 

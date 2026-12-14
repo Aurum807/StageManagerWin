@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
 
 namespace StageManagerWin
 {
@@ -30,10 +31,15 @@ namespace StageManagerWin
         private readonly TextBlock _lblBlurVal;
         private readonly Slider _sliderMax;
         private readonly TextBlock _lblMaxVal;
+        private readonly ComboBox _hotkeyCombo;
+        private readonly TextBlock _hotkeyStatusText;
+        private readonly Button _copyEmailBtn;
 
         private bool _syncing;
 
         public event Action ExitRequested;
+        public event Func<bool> HotkeyChangeRequested;
+        public event Action OnboardingRequested;
 
         public SettingsWindow(AppSettings settings, Action<bool> onSettingsChanged)
         {
@@ -41,8 +47,8 @@ namespace StageManagerWin
             _onSettingsChanged = onSettingsChanged;
 
             Title = "台前调度 设置";
-            Width = 450;
-            Height = 685;
+            Width = 472;
+            Height = Math.Min(740, SystemParameters.WorkArea.Height * 0.90);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.NoResize;
             WindowStyle = WindowStyle.None;
@@ -107,12 +113,18 @@ namespace StageManagerWin
             DockPanel.SetDock(titleBar, Dock.Top);
             root.Children.Add(titleBar);
 
+            ScrollViewer scroller = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+
             StackPanel body = new StackPanel
             {
                 Margin = new Thickness(20, 14, 20, 16)
             };
 
-            _chkEnabled = CreateOptionCheck("启用台前调度 (快捷键 Ctrl + Alt + S)", _settings.Enabled);
+            _chkEnabled = CreateOptionCheck("启用台前调度 (快捷键 " + _settings.GetHotkeyDisplayText() + ")", _settings.Enabled);
             _chkEnabled.Checked += delegate { Apply(true); };
             _chkEnabled.Unchecked += delegate { Apply(true); };
             body.Children.Add(_chkEnabled);
@@ -223,11 +235,211 @@ namespace StageManagerWin
             _sliderMax.TickFrequency = 1;
             _sliderMax.ValueChanged += delegate { _lblMaxVal.Text = string.Format("{0:0} 组", _sliderMax.Value); Apply(false); };
 
+            // Global Hotkey & Conflict Check Card
+            Border hotkeyCard = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 6, 0, 8)
+            };
+            StackPanel hkPanel = new StackPanel();
+            Grid hkHeader = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            hkHeader.Children.Add(new TextBlock
+            {
+                Text = "全局快捷键与冲突检测",
+                Foreground = new SolidColorBrush(Color.FromArgb(230, 232, 238, 248)),
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left
+            });
+
+            Button guideBtn = new Button
+            {
+                Content = "打开引导与教学",
+                Padding = new Thickness(8, 3, 8, 3),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Foreground = new SolidColorBrush(Color.FromArgb(245, 165, 212, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(45, 88, 166, 255)),
+                BorderThickness = new Thickness(0),
+                FontSize = 11.2,
+                Cursor = Cursors.Hand
+            };
+            guideBtn.Click += delegate
+            {
+                Action h = OnboardingRequested;
+                if (h != null) h();
+            };
+            hkHeader.Children.Add(guideBtn);
+            hkPanel.Children.Add(hkHeader);
+
+            Grid hkRow = new Grid();
+            _hotkeyCombo = new ComboBox
+            {
+                Width = 152,
+                Height = 26,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                FontSize = 12
+            };
+            for (int i = 0; i < AppSettings.HotkeyPresets.Length; i++)
+            {
+                uint m, v;
+                string disp;
+                AppSettings.GetHotkeySpec(AppSettings.HotkeyPresets[i], out m, out v, out disp);
+                _hotkeyCombo.Items.Add(new ComboBoxItem { Content = disp, Tag = AppSettings.HotkeyPresets[i] });
+            }
+            _hotkeyCombo.SelectionChanged += delegate
+            {
+                if (!IsLoaded || _syncing) return;
+                ComboBoxItem sel = _hotkeyCombo.SelectedItem as ComboBoxItem;
+                if (sel != null && sel.Tag is string)
+                {
+                    _settings.ToggleHotkeyPreset = (string)sel.Tag;
+                    _settings.Save();
+                    _chkEnabled.Content = "启用台前调度 (快捷键 " + _settings.GetHotkeyDisplayText() + ")";
+                    TriggerHotkeyReRegister();
+                }
+            };
+            hkRow.Children.Add(_hotkeyCombo);
+
+            Button retestBtn = new Button
+            {
+                Content = "检测并生效",
+                Padding = new Thickness(9, 4, 9, 4),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
+                BorderThickness = new Thickness(0),
+                FontSize = 11.5,
+                Cursor = Cursors.Hand
+            };
+            retestBtn.Click += delegate { TriggerHotkeyReRegister(); };
+            hkRow.Children.Add(retestBtn);
+            hkPanel.Children.Add(hkRow);
+
+            _hotkeyStatusText = new TextBlock
+            {
+                Text = "当前快捷键：" + _settings.GetHotkeyDisplayText() + "（暂停/恢复）",
+                Foreground = new SolidColorBrush(Color.FromArgb(200, 175, 215, 185)),
+                FontSize = 11.2,
+                Margin = new Thickness(0, 5, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            };
+            hkPanel.Children.Add(_hotkeyStatusText);
+            hotkeyCard.Child = hkPanel;
+            body.Children.Add(hotkeyCard);
+
+            // Feedback & Support Card (GitHub Issues + Email)
+            Border feedbackCard = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Background = new SolidColorBrush(Color.FromArgb(30, 88, 166, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(65, 118, 185, 255)),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 9, 12, 10),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            StackPanel fbPanel = new StackPanel();
+            fbPanel.Children.Add(new TextBlock
+            {
+                Text = "问题反馈与联系支持",
+                Foreground = Brushes.White,
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12.5,
+                Margin = new Thickness(0, 0, 0, 5)
+            });
+
+            Grid mailRow = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+            mailRow.Children.Add(new TextBlock
+            {
+                Text = "反馈邮箱：" + AppSettings.FeedbackEmail,
+                Foreground = new SolidColorBrush(Color.FromArgb(245, 180, 220, 255)),
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left
+            });
+
+            StackPanel mailBtns = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            _copyEmailBtn = new Button
+            {
+                Content = "复制邮箱",
+                Padding = new Thickness(8, 3, 8, 3),
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(52, 255, 255, 255)),
+                BorderThickness = new Thickness(0),
+                FontSize = 11.2,
+                Cursor = Cursors.Hand
+            };
+            _copyEmailBtn.Click += delegate
+            {
+                try
+                {
+                    Clipboard.SetText(AppSettings.FeedbackEmail);
+                    _copyEmailBtn.Content = "✓ 已复制";
+                    DispatcherTimer reset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+                    reset.Tick += delegate
+                    {
+                        reset.Stop();
+                        _copyEmailBtn.Content = "复制邮箱";
+                    };
+                    reset.Start();
+                }
+                catch { }
+            };
+            mailBtns.Children.Add(_copyEmailBtn);
+
+            Button sendMailBtn = new Button
+            {
+                Content = "发邮件",
+                Padding = new Thickness(8, 3, 8, 3),
+                Margin = new Thickness(5, 0, 0, 0),
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(52, 255, 255, 255)),
+                BorderThickness = new Thickness(0),
+                FontSize = 11.2,
+                Cursor = Cursors.Hand
+            };
+            sendMailBtn.Click += delegate
+            {
+                OnboardingWindow.OpenUrlSafe("mailto:" + AppSettings.FeedbackEmail + "?subject=StageManagerWin%20Bug%20Feedback");
+            };
+            mailBtns.Children.Add(sendMailBtn);
+            mailRow.Children.Add(mailBtns);
+            fbPanel.Children.Add(mailRow);
+
+            Button githubFeedbackBtn = new Button
+            {
+                Content = "↗ 前往 GitHub 反馈页面 (提交 Bug / 建议)",
+                Height = 30,
+                Foreground = Brushes.White,
+                Background = new SolidColorBrush(Color.FromArgb(215, 48, 128, 245)),
+                BorderThickness = new Thickness(0),
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12,
+                Cursor = Cursors.Hand
+            };
+            githubFeedbackBtn.Click += delegate
+            {
+                OnboardingWindow.OpenUrlSafe(AppSettings.GitHubIssuesUrl);
+            };
+            fbPanel.Children.Add(githubFeedbackBtn);
+            feedbackCard.Child = fbPanel;
+            body.Children.Add(feedbackCard);
+
             Button exitBtn = new Button
             {
                 Content = "退出台前调度（恢复底栏、桌面图标与原桌面）",
                 Height = 34,
-                Margin = new Thickness(0, 8, 0, 0),
+                Margin = new Thickness(0, 4, 0, 0),
                 Foreground = Brushes.White,
                 Background = new SolidColorBrush(Color.FromArgb(200, 195, 60, 68)),
                 BorderThickness = new Thickness(0),
@@ -242,7 +454,8 @@ namespace StageManagerWin
             };
             body.Children.Add(exitBtn);
 
-            root.Children.Add(body);
+            scroller.Content = body;
+            root.Children.Add(scroller);
             outer.Child = root;
             Content = outer;
 
@@ -272,10 +485,39 @@ namespace StageManagerWin
                 _sliderRadius.Value = _settings.CardCornerRadius;
                 _sliderBlur.Value = _settings.WallpaperBlurRadius;
                 _sliderMax.Value = _settings.MaxRecentStages;
+                _chkEnabled.Content = "启用台前调度 (快捷键 " + _settings.GetHotkeyDisplayText() + ")";
+                for (int i = 0; i < _hotkeyCombo.Items.Count; i++)
+                {
+                    ComboBoxItem cbi = _hotkeyCombo.Items[i] as ComboBoxItem;
+                    if (cbi != null && string.Equals(cbi.Tag as string, _settings.ToggleHotkeyPreset, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _hotkeyCombo.SelectedIndex = i;
+                        break;
+                    }
+                }
+                _hotkeyStatusText.Text = "当前快捷键：" + _settings.GetHotkeyDisplayText() + "（暂停/恢复）";
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(200, 175, 215, 185));
             }
             finally
             {
                 _syncing = false;
+            }
+        }
+
+        private void TriggerHotkeyReRegister()
+        {
+            Func<bool> h = HotkeyChangeRequested;
+            if (h == null) return;
+            bool ok = h();
+            if (ok)
+            {
+                _hotkeyStatusText.Text = "✓ 检测通过：" + _settings.GetHotkeyDisplayText() + " 已生效且无冲突";
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 115, 235, 150));
+            }
+            else
+            {
+                _hotkeyStatusText.Text = "⚠ 检测到冲突：" + _settings.GetHotkeyDisplayText() + " 已被其他程序占用，请更换其他组合";
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 130, 120));
             }
         }
 

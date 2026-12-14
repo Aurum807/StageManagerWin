@@ -85,6 +85,17 @@ namespace StageManagerWin
             };
 
             _settings = AppSettings.Load();
+            if (!_settings.HasCompletedOnboarding)
+            {
+                OnboardingWindow onboarding = new OnboardingWindow(_settings, false);
+                onboarding.ShowDialog();
+                if (!onboarding.ActivatedByUser)
+                {
+                    Cleanup();
+                    return;
+                }
+            }
+
             _settings.Enabled = true; // Launching the exe always enters Stage Manager immediately
             _settings.Save();
             _desktopEnv = new DesktopEnvironmentManager();
@@ -329,6 +340,27 @@ namespace StageManagerWin
                     }
                 });
                 _settingsWindow.ExitRequested += GracefulAnimatedExit;
+                _settingsWindow.HotkeyChangeRequested += delegate
+                {
+                    bool ok = _stripWindow != null && _stripWindow.ReRegisterGlobalHotkey();
+                    UpdateMenuTexts();
+                    return ok;
+                };
+                _settingsWindow.OnboardingRequested += delegate
+                {
+                    if (_stripWindow != null) _stripWindow.SuspendGlobalHotkey();
+                    try
+                    {
+                        OnboardingWindow guide = new OnboardingWindow(_settings, true);
+                        guide.ShowDialog();
+                    }
+                    finally
+                    {
+                        if (_stripWindow != null) _stripWindow.ReRegisterGlobalHotkey();
+                        UpdateMenuTexts();
+                        if (_settingsWindow != null) _settingsWindow.SyncFromSettings();
+                    }
+                };
             }
             _settingsWindow.SyncFromSettings();
             _settingsWindow.Show();
@@ -339,9 +371,10 @@ namespace StageManagerWin
         {
             if (_toggleMenuItem != null)
             {
+                string hk = _settings.GetHotkeyDisplayText();
                 _toggleMenuItem.Text = _settings.Enabled
-                    ? "✓ 台前调度已开启 (Ctrl+Alt+S 暂停)"
-                    : "○ 台前调度已暂停 (Ctrl+Alt+S 开启)";
+                    ? string.Format("✓ 台前调度已开启 ({0} 暂停)", hk)
+                    : string.Format("○ 台前调度已暂停 ({0} 开启)", hk);
             }
             if (_modeMenuItem != null)
             {

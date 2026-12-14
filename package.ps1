@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = "Stop"
 
 $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$version = "1.0.0"
+$version = "1.1.0"
 $releaseRoot = Join-Path $projectDir "release"
 $pkgName = "StageManagerWin-v$version-win-x64"
 $pkgDir = Join-Path $releaseRoot $pkgName
@@ -28,8 +28,9 @@ StageManagerWin v$version — Windows 原生 macOS 台前调度（Stage Manager�
 4. 丝滑无卡顿切换：GPU 位移弹出动画、异步缩略图缓存、多应用拖拽/Shift+单击分组。
 
 【常用操作】
-- 双击运行：StageManagerWin.exe（零外部依赖，单文件即开即用）
-- 暂停 / 重新进入台前调度：Ctrl + Alt + S
+- 双击运行：StageManagerWin.exe（首次启动将展示安装引导、Bug 反馈方式与快捷键冲突检测，按提示手动操作快捷键即可启动）
+- 暂停 / 重新进入台前调度：默认 Ctrl + Alt + S（若冲突可在引导页或设置页一键切换其他组合键）
+- 反馈 Bug / 建议：邮件至 jinchuanjin7@gmail.com 或在设置页直接打开 GitHub 反馈页面
 - 切换应用：单击左侧/顶部卡片
 - 合并到当前工作组：Shift + 单击卡片、点击卡片右上角 +、或向主工作区方向拖拽卡片
 - 打开设置 / 切换模式 / 退出：点击卡片条胶囊按钮（⇄顶/⇄左、桌面、⚙）或右键卡片条空白处

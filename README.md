@@ -8,8 +8,9 @@ A lightweight, native Windows 10/11 desktop application replicating **macOS Stag
 1. Go to the **[Releases](https://github.com/Aurum807/StageManagerWin/releases/latest)** page.
 2. Download either:
    - **`StageManagerWin.exe`** — single-file portable executable, double-click to run directly (单文件绿色版，双击即用).
-   - **`StageManagerWin-v1.0.0-win-x64.zip`** — full release archive including `StageManagerWin.exe`, one-click startup/uninstall scripts, and quick-restore helper (完整发行包，含开机自启脚本与紧急恢复脚本).
-3. No installation or extra runtime required on Windows 10 / Windows 11. Press `Ctrl + Alt + S` anytime to pause/resume Stage Manager.
+   - **`StageManagerWin-v1.1.0-win-x64.zip`** — full release archive including `StageManagerWin.exe`, one-click startup/uninstall scripts, and quick-restore helper (完整发行包，含开机自启脚本与紧急恢复脚本).
+3. No installation or extra runtime required on Windows 10 / Windows 11. On first launch, an interactive onboarding window guides you through shortcuts, checks for global hotkey conflicts, and launches Stage Manager once you press your hotkey (`Ctrl + Alt + S` by default).
+4. **Feedback / Bug Reports**: Email `jinchuanjin7@gmail.com` or open a [GitHub Issue](https://github.com/Aurum807/StageManagerWin/issues) (also accessible directly inside Settings).
 
 ### Option 2: Build from Source / 从源码一键编译
 No Visual Studio or .NET SDK installation is required — just run `.\build.ps1` in PowerShell (see [Build & Package](#-build--package) below).
@@ -70,7 +71,8 @@ No Visual Studio or .NET SDK installation is required on Windows 10/11 — just 
 - `AppLauncherHelper.cs` — STA shortcut scanner, `.exe` deduplicator, auto-cropped Jumbo icon extractor
 - `DesktopEnvironmentManager.cs` — Taskbar & Windows 11 24H2 safe desktop-icon hide/restore manager
 - `WallpaperHelper.cs` — Live physical screen metrics, offline 3-pass separable box blur, `<3ms` live screen capture
-- `SettingsWindow.cs` / `AppSettings.cs` — Settings UI & `%AppData%\StageManagerWin\settings.json` persistence
+- `OnboardingWindow.cs` — First-run setup guide, bug feedback panel, live Win32 hotkey conflict detection, and interactive manual hotkey activation
+- `SettingsWindow.cs` / `AppSettings.cs` — Settings UI (with GitHub feedback launcher, email copy/send, hotkey switcher) & `%AppData%\StageManagerWin\settings.json` persistence
 - `NativeMethods.cs` — Win32 / DWM / Shell / AppBar / VirtualDesktop P/Invoke declarations
 
 ## 📄 License

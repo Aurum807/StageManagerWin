@@ -26,6 +26,7 @@ $sources = @(
     (Join-Path $projectDir "LaunchpadCardControl.cs"),
     (Join-Path $projectDir "LaunchpadWindow.cs"),
     (Join-Path $projectDir "StageStripWindow.cs"),
+    (Join-Path $projectDir "OnboardingWindow.cs"),
     (Join-Path $projectDir "SettingsWindow.cs"),
     (Join-Path $projectDir "Program.cs")
 )

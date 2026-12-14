@@ -7,8 +7,23 @@ namespace StageManagerWin
 {
     public class AppSettings
     {
+        public const string FeedbackEmail = "jinchuanjin7@gmail.com";
+        public const string GitHubRepoUrl = "https://github.com/Aurum807/StageManagerWin";
+        public const string GitHubIssuesUrl = "https://github.com/Aurum807/StageManagerWin/issues";
+
+        public static readonly string[] HotkeyPresets = new string[]
+        {
+            "Ctrl+Alt+S",
+            "Ctrl+Alt+D",
+            "Ctrl+Alt+Q",
+            "Ctrl+Shift+S",
+            "Ctrl+Shift+M"
+        };
+
         public int ConfigVersion { get; set; }
         public bool Enabled { get; set; }
+        public bool HasCompletedOnboarding { get; set; }
+        public string ToggleHotkeyPreset { get; set; }
         public string StripPosition { get; set; } // "Left" or "Top"
         public bool AutoHideStrip { get; set; }
         public bool AutoAvoidStrip { get; set; }
@@ -35,6 +50,8 @@ namespace StageManagerWin
         {
             ConfigVersion = 3;
             Enabled = true;
+            HasCompletedOnboarding = false;
+            ToggleHotkeyPreset = "Ctrl+Alt+S";
             StripPosition = "Left";
             AutoHideStrip = false;
             AutoAvoidStrip = true;
@@ -51,6 +68,49 @@ namespace StageManagerWin
             WallpaperBlurRadius = 26.0;
             HiddenLaunchpadApps = new List<string>();
             PinnedLaunchpadApps = CreateDefaultPinnedApps();
+        }
+
+        public static void GetHotkeySpec(string preset, out uint modifiers, out uint vk, out string displayText)
+        {
+            string p = string.IsNullOrEmpty(preset) ? "Ctrl+Alt+S" : preset.Trim();
+            if (string.Equals(p, "Ctrl+Alt+D", StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers = NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT;
+                vk = 0x44; // 'D'
+                displayText = "Ctrl + Alt + D";
+            }
+            else if (string.Equals(p, "Ctrl+Alt+Q", StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers = NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT;
+                vk = 0x51; // 'Q'
+                displayText = "Ctrl + Alt + Q";
+            }
+            else if (string.Equals(p, "Ctrl+Shift+S", StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers = NativeMethods.MOD_CONTROL | 0x0004; // MOD_SHIFT
+                vk = 0x53; // 'S'
+                displayText = "Ctrl + Shift + S";
+            }
+            else if (string.Equals(p, "Ctrl+Shift+M", StringComparison.OrdinalIgnoreCase))
+            {
+                modifiers = NativeMethods.MOD_CONTROL | 0x0004; // MOD_SHIFT
+                vk = 0x4D; // 'M'
+                displayText = "Ctrl + Shift + M";
+            }
+            else
+            {
+                modifiers = NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT;
+                vk = 0x53; // 'S'
+                displayText = "Ctrl + Alt + S";
+            }
+        }
+
+        public string GetHotkeyDisplayText()
+        {
+            uint mods, vk;
+            string text;
+            GetHotkeySpec(ToggleHotkeyPreset, out mods, out vk, out text);
+            return text;
         }
 
         public static List<string> CreateDefaultPinnedApps()
@@ -98,6 +158,7 @@ namespace StageManagerWin
                         }
 
                         if (string.IsNullOrEmpty(loaded.StripPosition)) loaded.StripPosition = "Left";
+                        if (string.IsNullOrEmpty(loaded.ToggleHotkeyPreset)) loaded.ToggleHotkeyPreset = "Ctrl+Alt+S";
                         if (loaded.MaxRecentStages < 3) loaded.MaxRecentStages = 3;
                         if (loaded.MaxRecentStages > 8) loaded.MaxRecentStages = 8;
                         if (loaded.TiltAngle < 0) loaded.TiltAngle = 0;
