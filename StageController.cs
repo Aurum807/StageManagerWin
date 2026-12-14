@@ -244,6 +244,7 @@ namespace StageManagerWin
         private const uint WM_SIZE = 0x0005;
         private static readonly IntPtr SIZE_RESTORED = IntPtr.Zero;
         private static readonly IntPtr SIZE_MAXIMIZED = new IntPtr(2);
+        private int _blankCheckGen;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool GetClientRect(IntPtr hWnd, out NativeMethods.RECT lpRect);
@@ -254,7 +255,7 @@ namespace StageManagerWin
             {
                 _suppressEventsUntil = DateTime.UtcNow.AddMilliseconds(400);
                 PositionGroupInCenterStage(_activeGroup, true);
-                ScheduleForceRedrawActiveGroup(_activeGroup);
+                ScheduleBlankScreenDetectAndRepair(_activeGroup, 200);
             }
         }
 
@@ -279,76 +280,176 @@ namespace StageManagerWin
             return false;
         }
 
-        private void ScheduleForceRedrawActiveGroup(StageGroup grp)
+        /// <summary>
+        /// Samples a 6x6 grid across the central 60% of the window's rendered content.
+        /// Returns true if all sampled pixels are virtually uniform (solid gray / white / black blank swap-chain).
+        /// </summary>
+        private static bool IsWindowContentSolidBlank(IntPtr hWnd)
+        {
+            try
+            {
+                NativeMethods.RECT wr;
+                if (!NativeMethods.GetWindowRect(hWnd, out wr)) return false;
+                if (wr.Width < 260 || wr.Height < 200) return false;
+
+                int capW = Math.Min(wr.Width, 640);
+                int capH = Math.Max(64, (int)Math.Round(wr.Height * ((double)capW / wr.Width)));
+
+                using (Bitmap full = new Bitmap(wr.Width, wr.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                {
+                    bool ok;
+                    using (Graphics g = Graphics.FromImage(full))
+                    {
+                        IntPtr hdc = g.GetHdc();
+                        try
+                        {
+                            ok = NativeMethods.PrintWindow(hWnd, hdc, NativeMethods.PW_RENDERFULLCONTENT);
+                        }
+                        finally
+                        {
+                            g.ReleaseHdc(hdc);
+                        }
+                    }
+                    if (!ok) return false;
+
+                    int minR = 255, minG = 255, minB = 255;
+                    int maxR = 0, maxG = 0, maxB = 0;
+
+                    // Sample 6x6 points across central 60% (X: 20%..80%, Y: 22%..82%) to skip title bar & borders
+                    for (int gy = 0; gy < 6; gy++)
+                    {
+                        int py = (int)(wr.Height * (0.22 + 0.12 * gy));
+                        if (py < 0) py = 0;
+                        if (py >= wr.Height) py = wr.Height - 1;
+                        for (int gx = 0; gx < 6; gx++)
+                        {
+                            int px = (int)(wr.Width * (0.20 + 0.12 * gx));
+                            if (px < 0) px = 0;
+                            if (px >= wr.Width) px = wr.Width - 1;
+                            Color c = full.GetPixel(px, py);
+                            if (c.R < minR) minR = c.R;
+                            if (c.G < minG) minG = c.G;
+                            if (c.B < minB) minB = c.B;
+                            if (c.R > maxR) maxR = c.R;
+                            if (c.G > maxG) maxG = c.G;
+                            if (c.B > maxB) maxB = c.B;
+                        }
+                    }
+
+                    int spread = Math.Max(maxR - minR, Math.Max(maxG - minG, maxB - minB));
+                    return spread <= 6;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void ApplySoftRedrawPulse(IntPtr h)
+        {
+            NativeMethods.SetWindowPos(
+                h, IntPtr.Zero, 0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER |
+                NativeMethods.SWP_NOACTIVATE | SWP_FRAMECHANGED | NativeMethods.SWP_ASYNCWINDOWPOS);
+
+            NativeMethods.RECT cr;
+            if (GetClientRect(h, out cr) && cr.Width > 32 && cr.Height > 32)
+            {
+                IntPtr sizeType = NativeMethods.IsZoomed(h) ? SIZE_MAXIMIZED : SIZE_RESTORED;
+                int w = cr.Width;
+                int hPx = cr.Height;
+                IntPtr lpMinus = new IntPtr(((hPx & 0xFFFF) << 16) | ((w - 1) & 0xFFFF));
+                IntPtr lpExact = new IntPtr(((hPx & 0xFFFF) << 16) | (w & 0xFFFF));
+                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpMinus);
+                Thread.Sleep(25);
+                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpExact);
+            }
+
+            NativeMethods.RedrawWindow(
+                h, IntPtr.Zero, IntPtr.Zero,
+                NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_ERASE | NativeMethods.RDW_FRAME | NativeMethods.RDW_ALLCHILDREN);
+        }
+
+        private void ApplyHardSwapChainRebuild(IntPtr h)
+        {
+            // Temporarily suppress StageController events while rebuilding the target window's swap chain
+            _suppressEventsUntil = DateTime.UtcNow.AddMilliseconds(450);
+            if (NativeMethods.IsZoomed(h))
+            {
+                // Forces Qt5 ANGLE / Direct3D11 / Electron to recreate its maximized swap chain cleanly
+                NativeMethods.ShowWindow(h, NativeMethods.SW_RESTORE);
+                Thread.Sleep(45);
+                if (NativeMethods.IsWindow(h))
+                {
+                    NativeMethods.ShowWindow(h, NativeMethods.SW_SHOWMAXIMIZED);
+                    NativeMethods.ForceForegroundWindow(h);
+                }
+            }
+            else
+            {
+                NativeMethods.RECT wr;
+                if (NativeMethods.GetWindowRect(h, out wr) && wr.Width > 64 && wr.Height > 64)
+                {
+                    NativeMethods.SetWindowPos(
+                        h, IntPtr.Zero, 0, 0, wr.Width + 2, wr.Height + 2,
+                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+                    Thread.Sleep(40);
+                    NativeMethods.SetWindowPos(
+                        h, IntPtr.Zero, 0, 0, wr.Width, wr.Height,
+                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+                    NativeMethods.RedrawWindow(
+                        h, IntPtr.Zero, IntPtr.Zero,
+                        NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_ERASE | NativeMethods.RDW_FRAME | NativeMethods.RDW_ALLCHILDREN);
+                }
+            }
+        }
+
+        private void ScheduleBlankScreenDetectAndRepair(StageGroup grp, int delayMs)
         {
             if (grp == null) return;
-            List<Tuple<IntPtr, bool>> targets = new List<Tuple<IntPtr, bool>>();
+            List<IntPtr> handles = new List<IntPtr>();
             for (int i = 0; i < grp.Windows.Count; i++)
             {
                 ManagedWindow mw = grp.Windows[i];
                 if (mw != null && !mw.IsFloatingCompanion && NativeMethods.IsWindow(mw.Handle) && !NativeMethods.IsIconic(mw.Handle))
                 {
-                    targets.Add(Tuple.Create(mw.Handle, IsQtOrGpuSwapChainWindow(mw)));
+                    handles.Add(mw.Handle);
                 }
             }
-            if (targets.Count == 0) return;
+            if (handles.Count == 0) return;
 
+            int myGen = Interlocked.Increment(ref _blankCheckGen);
             Task.Factory.StartNew(delegate
             {
                 try
                 {
-                    // Wait briefly for Windows AppBar / WM_DISPLAYCHANGE work-area resize to settle,
-                    // then nudge GPU/Qt5(WeChat 4.0)/Electron/Chromium apps to rebuild their swap chain!
-                    Thread.Sleep(150);
-                    for (int i = 0; i < targets.Count; i++)
+                    if (delayMs > 0) Thread.Sleep(delayMs);
+                    if (_disposed || myGen != Volatile.Read(ref _blankCheckGen)) return;
+
+                    for (int i = 0; i < handles.Count; i++)
                     {
-                        IntPtr h = targets[i].Item1;
-                        bool isQt = targets[i].Item2;
+                        if (_disposed || myGen != Volatile.Read(ref _blankCheckGen)) return;
+                        IntPtr h = handles[i];
                         if (!NativeMethods.IsWindow(h) || NativeMethods.IsIconic(h)) continue;
 
-                        NativeMethods.SetWindowPos(
-                            h, IntPtr.Zero, 0, 0, 0, 0,
-                            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER |
-                            NativeMethods.SWP_NOACTIVATE | SWP_FRAMECHANGED | NativeMethods.SWP_ASYNCWINDOWPOS);
-                        NativeMethods.RedrawWindow(
-                            h, IntPtr.Zero, IntPtr.Zero,
-                            NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_FRAME | NativeMethods.RDW_ALLCHILDREN);
-
-                        // Qt 5.15 ANGLE (WeChat 4.0) ignores SWP_NOSIZE / RedrawWindow when maximized;
-                        // pulsing WM_SIZE (w-1 -> w) triggers QResizeEvent -> ANGLE ResizeBuffers() without moving the frame!
-                        NativeMethods.RECT cr;
-                        if (GetClientRect(h, out cr) && cr.Width > 32 && cr.Height > 32)
+                        // Step 1: Detect if the window client area is actually stuck on a solid blank/gray frame
+                        if (!IsWindowContentSolidBlank(h))
                         {
-                            IntPtr sizeType = NativeMethods.IsZoomed(h) ? SIZE_MAXIMIZED : SIZE_RESTORED;
-                            int w = cr.Width;
-                            int hPx = cr.Height;
-                            IntPtr lpMinus = new IntPtr(((hPx & 0xFFFF) << 16) | ((w - 1) & 0xFFFF));
-                            IntPtr lpExact = new IntPtr(((hPx & 0xFFFF) << 16) | (w & 0xFFFF));
+                            continue;
+                        }
 
-                            if (isQt && !NativeMethods.IsZoomed(h))
-                            {
-                                NativeMethods.RECT wr;
-                                if (NativeMethods.GetWindowRect(h, out wr) && wr.Width > 32)
-                                {
-                                    NativeMethods.SetWindowPos(
-                                        h, IntPtr.Zero, 0, 0, wr.Width + 1, wr.Height,
-                                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
-                                    Thread.Sleep(25);
-                                    NativeMethods.SetWindowPos(
-                                        h, IntPtr.Zero, 0, 0, wr.Width, wr.Height,
-                                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
-                                }
-                            }
-                            else
-                            {
-                                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpMinus);
-                                Thread.Sleep(25);
-                                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpExact);
-                            }
+                        // Step 2 (Tier-1 repair): Gentle zero-flicker WM_SIZE + RedrawWindow pulse
+                        ApplySoftRedrawPulse(h);
+                        Thread.Sleep(130);
+                        if (_disposed || myGen != Volatile.Read(ref _blankCheckGen)) return;
+                        if (!NativeMethods.IsWindow(h) || NativeMethods.IsIconic(h)) continue;
 
-                            NativeMethods.RedrawWindow(
-                                h, IntPtr.Zero, IntPtr.Zero,
-                                NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_ERASE | NativeMethods.RDW_ALLCHILDREN);
+                        // Step 3 (Tier-2 repair): If STILL solid blank (e.g. WeChat 4.0 Qt5 ANGLE maximized),
+                        // force a real geometry swap-chain rebuild (Restore -> ShowMaximized or +2px -> exact)
+                        if (IsWindowContentSolidBlank(h))
+                        {
+                            ApplyHardSwapChainRebuild(h);
                         }
                     }
                 }
@@ -787,7 +888,6 @@ namespace StageManagerWin
                         {
                             NativeMethods.ShowWindow(mw.Handle, NativeMethods.SW_SHOWMAXIMIZED);
                             NativeMethods.ForceForegroundWindow(mw.Handle);
-                            ScheduleForceRedrawActiveGroup(grp);
                         }
                         else
                         {
@@ -849,6 +949,9 @@ namespace StageManagerWin
             {
                 RunSmoothSlideAnimationAsync(slideItems, 175);
             }
+
+            // Detect and auto-repair solid-gray/blank GPU swap-chain frames (e.g. WeChat 4.0 Qt5 ANGLE) after restore
+            ScheduleBlankScreenDetectAndRepair(grp, 240);
         }
 
         private void PositionGroupInCenterStage(StageGroup grp, bool animate)
