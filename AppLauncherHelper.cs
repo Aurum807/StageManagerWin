@@ -124,7 +124,10 @@ namespace StageManagerWin
             "setup.exe", "updater.exe", "update.exe", "autohotkey.exe",
             "autohotkey64.exe", "autohotkey32.exe", "autohotkeyu64.exe",
             "git-bash.exe", "git-cmd.exe", "git-gui.exe", "mintty.exe", "wish.exe", "bash.exe", "sh.exe",
-            "clang64.exe", "clangarm64.exe", "mingw64.exe", "msys2.exe", "ucrt64.exe",
+            "clang64.exe", "clang32.exe", "clangarm64.exe", "mingw64.exe", "mingw32.exe", "msys2.exe", "ucrt64.exe",
+            "msiafterburner.exe", "rtss.exe", "rtsshooksloader64.exe",
+            "winrar.exe", "7zfm.exe", "lync.exe", "ois.exe", "msoia.exe", "selfcert.exe",
+            "vs_installer.exe", "vs_setup_bootstrapper.exe", "nvcplui.exe",
             "setlang.exe", "msoev.exe", "ocpubmgr.exe", "miserviceprivacy.exe",
             "screenoffhotkey.exe", "desktopoverlayhost.exe", "wmplayer.exe", "ksomisc.exe", "hipslog.exe"
         };
@@ -159,7 +162,12 @@ namespace StageManagerWin
             "内存诊断", "windows 安全性", "windows 工具", "windows 媒体播放器",
             "module docs", "manuals", "support center", "最新版本", "what's new",
             "spreadsheet compare", "telemetry", "火绒日志", "配置工具",
-            "git bash", "git cmd", "git gui", "git faqs", "git release"
+            "git bash", "git cmd", "git gui", "git faqs", "git release",
+            "msys2", "mingw", "ucrt64", "clang64", "clangarm64", "cygwin",
+            "msi afterburner", "rivatuner", "rtss", "skype for business",
+            "winrar", "7-zip", "python 3.", "idle (", "anaconda", "miniconda",
+            "visual studio installer", "blend for visual studio", "x64 native tools", "x86 native tools",
+            "nvidia control panel", "windows backup", "crash reporter", "bug report", "steamvr"
         };
 
         private static readonly string[] ExcludedDirectorySegments = new string[]
@@ -172,13 +180,37 @@ namespace StageManagerWin
             "\\accessibility\\",
             "\\system tools\\",
             "\\maintenance\\",
+            "\\startup\\",
             "\\git\\",
+            "\\msys2\\",
+            "\\msys64\\",
+            "\\mingw\\",
+            "\\python",
+            "\\anaconda",
+            "\\rivatuner",
+            "\\msi afterburner\\",
+            "\\winrar\\",
+            "\\7-zip\\",
+            "\\windows kits\\",
+            "\\microsoft sdk\\",
+            "\\visual studio installer\\",
             "\\windows 系统\\",
             "\\windows 附件\\",
             "\\windows 管理工具\\",
             "\\windows 轻松使用\\",
             "\\系统工具\\",
-            "\\维护\\"
+            "\\维护\\",
+            "\\启动\\"
+        };
+
+        private static readonly string[] ExcludedGameLibrarySegments = new string[]
+        {
+            "\\steamapps\\common\\",
+            "\\ubisoft game launcher\\games\\",
+            "\\ea games\\",
+            "\\origin games\\",
+            "\\xboxgames\\",
+            "\\gog galaxy\\games\\"
         };
 
         private static readonly object _cacheLock = new object();
@@ -440,13 +472,23 @@ namespace StageManagerWin
                     if (ExcludedTargetExes.Contains(targetExe)) continue;
 
                     string targetLower = targetPath.ToLowerInvariant();
-                    // Exclude Steam games (\steamapps\common\) in Start Menu while keeping Desktop apps like OBS Studio
-                    if (!isDesktop && targetLower.IndexOf("\\steamapps\\common\\", StringComparison.Ordinal) >= 0)
+                    // Exclude Steam & PC game library titles everywhere (both Start Menu and Desktop), while keeping Steam client itself
+                    bool isGameTitle = false;
+                    for (int g = 0; g < ExcludedGameLibrarySegments.Length; g++)
+                    {
+                        if (targetLower.IndexOf(ExcludedGameLibrarySegments[g], StringComparison.Ordinal) >= 0)
+                        {
+                            isGameTitle = true;
+                            break;
+                        }
+                    }
+                    if (isGameTitle)
                     {
                         continue;
                     }
-                    if (!isDesktop && (targetLower.IndexOf("\\windows\\system32\\", StringComparison.Ordinal) >= 0 ||
-                                       targetLower.IndexOf("\\windows\\syswow64\\", StringComparison.Ordinal) >= 0))
+                    // Exclude Windows system executables everywhere (3 curated system apps are added explicitly via AddBuiltInQuickApps)
+                    if (targetLower.IndexOf("\\windows\\system32\\", StringComparison.Ordinal) >= 0 ||
+                        targetLower.IndexOf("\\windows\\syswow64\\", StringComparison.Ordinal) >= 0)
                     {
                         continue;
                     }

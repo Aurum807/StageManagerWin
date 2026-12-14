@@ -282,15 +282,22 @@ namespace StageManagerWin
 
         private static void ToggleStripMode()
         {
-            _settings.StripPosition = _settings.IsTopMode ? "Left" : "Top";
-            _settings.Save();
-            _stripWindow.ApplySettingsUpdate(true);
-            _controller.ReapplyActiveLayout();
-            UpdateMenuTexts();
-            if (_settingsWindow != null && _settingsWindow.IsVisible)
-            {
-                _settingsWindow.SyncFromSettings();
-            }
+            if (_stripWindow == null) return;
+            _stripWindow.SwitchModeSmooth(
+                delegate
+                {
+                    _settings.StripPosition = _settings.IsTopMode ? "Left" : "Top";
+                    _settings.Save();
+                },
+                delegate
+                {
+                    _controller.ReapplyActiveLayout();
+                    UpdateMenuTexts();
+                    if (_settingsWindow != null && _settingsWindow.IsVisible)
+                    {
+                        _settingsWindow.SyncFromSettings();
+                    }
+                });
         }
 
         private static void OpenSettings()

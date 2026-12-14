@@ -40,6 +40,8 @@ namespace StageManagerWin
         private bool _isAppBarRegistered;
         private bool _isClosingAnimated;
         private bool _isExiting;
+        private bool _isSwitchingMode;
+        private bool _lastAppliedTopMode;
         private uint _appBarCallbackMsg;
         private HwndSource _hwndSource;
         private int _dockPxX;
@@ -91,6 +93,7 @@ namespace StageManagerWin
             _controller = controller;
             _settings = settings;
             _isRevealed = !settings.AutoHideStrip;
+            _lastAppliedTopMode = settings.IsTopMode;
 
             Title = "StageManagerWin Strip";
             WindowStyle = WindowStyle.None;
@@ -919,6 +922,63 @@ namespace StageManagerWin
             CompositionTarget.Rendering += OnDwmSlideTick;
         }
 
+        public void SwitchModeSmooth(Action onModeFlipped, Action onLayoutUpdated)
+        {
+            if (_isExiting || _isSwitchingMode) return;
+            _isSwitchingMode = true;
+
+            Action performSwitch = delegate
+            {
+                try
+                {
+                    // Ensure window is strictly hidden and old-edge AppBar is cleanly released BEFORE flipping geometry
+                    StopDwmSlide();
+                    _displayChangeDebounce.Stop();
+                    Visibility = Visibility.Hidden;
+                    UnregisterAppBar();
+
+                    if (onModeFlipped != null) onModeFlipped();
+                    _lastAppliedTopMode = _settings.IsTopMode;
+
+                    if (!_settings.Enabled)
+                    {
+                        _isSwitchingMode = false;
+                        return;
+                    }
+
+                    // Rebuild new-edge geometry, offline blurred wallpaper, AppBar, and cards while completely hidden
+                    UpdateGeometryAndBackdrop();
+                    RefreshCardsInternal(false, false);
+                    UpdateLayout();
+
+                    if (onLayoutUpdated != null) onLayoutUpdated();
+
+                    if (!_settings.AutoHideStrip)
+                    {
+                        PlayShowAnimation();
+                    }
+                    else
+                    {
+                        Visibility = Visibility.Visible;
+                        ApplyStripRevealState(false, false);
+                    }
+                }
+                finally
+                {
+                    _isSwitchingMode = false;
+                }
+            };
+
+            if (Visibility == Visibility.Visible && !_settings.AutoHideStrip && _settings.Enabled)
+            {
+                PlayHideAnimation(performSwitch);
+            }
+            else
+            {
+                performSwitch();
+            }
+        }
+
         public void ApplySettingsUpdate(bool playEnterAnim)
         {
             if (!_settings.Enabled || _isExiting)
@@ -932,10 +992,22 @@ namespace StageManagerWin
                 return;
             }
 
+            bool modeChanged = (_lastAppliedTopMode != _settings.IsTopMode);
+            if (modeChanged)
+            {
+                // Hide and release old-edge AppBar first so changing Left <-> Top NEVER flashes distorted geometry
+                StopDwmSlide();
+                Visibility = Visibility.Hidden;
+                UnregisterAppBar();
+                _lastAppliedTopMode = _settings.IsTopMode;
+                playEnterAnim = true;
+            }
+
             UpdateGeometryAndBackdrop();
             if (!_settings.AutoHideStrip && playEnterAnim)
             {
                 RefreshCardsInternal(false, false);
+                UpdateLayout();
                 PlayShowAnimation();
             }
             else
@@ -970,7 +1042,7 @@ namespace StageManagerWin
                 return;
             }
 
-            if (ensureVisible && Visibility != Visibility.Visible)
+            if (ensureVisible && !_isSwitchingMode && Visibility != Visibility.Visible)
             {
                 Visibility = Visibility.Visible;
             }
@@ -1154,7 +1226,7 @@ namespace StageManagerWin
 
         private void OnEdgePollTick(object sender, EventArgs e)
         {
-            if (_isExiting || _isClosingAnimated) return;
+            if (_isExiting || _isClosingAnimated || _isSwitchingMode) return;
             if (!_settings.Enabled || !_settings.AutoHideStrip)
             {
                 if (!_isRevealed && _settings.Enabled)
