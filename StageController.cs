@@ -241,6 +241,12 @@ namespace StageManagerWin
         }
 
         private const uint SWP_FRAMECHANGED = 0x0020;
+        private const uint WM_SIZE = 0x0005;
+        private static readonly IntPtr SIZE_RESTORED = IntPtr.Zero;
+        private static readonly IntPtr SIZE_MAXIMIZED = new IntPtr(2);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out NativeMethods.RECT lpRect);
 
         public void ReapplyActiveLayout()
         {
@@ -252,31 +258,54 @@ namespace StageManagerWin
             }
         }
 
+        private static bool IsQtOrGpuSwapChainWindow(ManagedWindow mw)
+        {
+            if (mw == null) return false;
+            if (!string.IsNullOrEmpty(mw.ProcessName) &&
+                (mw.ProcessName.IndexOf("Weixin", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 mw.ProcessName.IndexOf("WeChat", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                return true;
+            }
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(128);
+            if (NativeMethods.GetClassName(mw.Handle, sb, sb.Capacity) > 0)
+            {
+                string cls = sb.ToString();
+                if (cls.IndexOf("Qt5", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void ScheduleForceRedrawActiveGroup(StageGroup grp)
         {
             if (grp == null) return;
-            List<IntPtr> handles = new List<IntPtr>();
+            List<Tuple<IntPtr, bool>> targets = new List<Tuple<IntPtr, bool>>();
             for (int i = 0; i < grp.Windows.Count; i++)
             {
                 ManagedWindow mw = grp.Windows[i];
                 if (mw != null && !mw.IsFloatingCompanion && NativeMethods.IsWindow(mw.Handle) && !NativeMethods.IsIconic(mw.Handle))
                 {
-                    handles.Add(mw.Handle);
+                    targets.Add(Tuple.Create(mw.Handle, IsQtOrGpuSwapChainWindow(mw)));
                 }
             }
-            if (handles.Count == 0) return;
+            if (targets.Count == 0) return;
 
             Task.Factory.StartNew(delegate
             {
                 try
                 {
                     // Wait briefly for Windows AppBar / WM_DISPLAYCHANGE work-area resize to settle,
-                    // then nudge GPU/Electron/Chromium apps to repaint their swap chain (prevents solid-color blank frames)
-                    Thread.Sleep(140);
-                    for (int i = 0; i < handles.Count; i++)
+                    // then nudge GPU/Qt5(WeChat 4.0)/Electron/Chromium apps to rebuild their swap chain!
+                    Thread.Sleep(150);
+                    for (int i = 0; i < targets.Count; i++)
                     {
-                        IntPtr h = handles[i];
+                        IntPtr h = targets[i].Item1;
+                        bool isQt = targets[i].Item2;
                         if (!NativeMethods.IsWindow(h) || NativeMethods.IsIconic(h)) continue;
+
                         NativeMethods.SetWindowPos(
                             h, IntPtr.Zero, 0, 0, 0, 0,
                             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER |
@@ -284,6 +313,43 @@ namespace StageManagerWin
                         NativeMethods.RedrawWindow(
                             h, IntPtr.Zero, IntPtr.Zero,
                             NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_FRAME | NativeMethods.RDW_ALLCHILDREN);
+
+                        // Qt 5.15 ANGLE (WeChat 4.0) ignores SWP_NOSIZE / RedrawWindow when maximized;
+                        // pulsing WM_SIZE (w-1 -> w) triggers QResizeEvent -> ANGLE ResizeBuffers() without moving the frame!
+                        NativeMethods.RECT cr;
+                        if (GetClientRect(h, out cr) && cr.Width > 32 && cr.Height > 32)
+                        {
+                            IntPtr sizeType = NativeMethods.IsZoomed(h) ? SIZE_MAXIMIZED : SIZE_RESTORED;
+                            int w = cr.Width;
+                            int hPx = cr.Height;
+                            IntPtr lpMinus = new IntPtr(((hPx & 0xFFFF) << 16) | ((w - 1) & 0xFFFF));
+                            IntPtr lpExact = new IntPtr(((hPx & 0xFFFF) << 16) | (w & 0xFFFF));
+
+                            if (isQt && !NativeMethods.IsZoomed(h))
+                            {
+                                NativeMethods.RECT wr;
+                                if (NativeMethods.GetWindowRect(h, out wr) && wr.Width > 32)
+                                {
+                                    NativeMethods.SetWindowPos(
+                                        h, IntPtr.Zero, 0, 0, wr.Width + 1, wr.Height,
+                                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                                    Thread.Sleep(25);
+                                    NativeMethods.SetWindowPos(
+                                        h, IntPtr.Zero, 0, 0, wr.Width, wr.Height,
+                                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_ASYNCWINDOWPOS);
+                                }
+                            }
+                            else
+                            {
+                                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpMinus);
+                                Thread.Sleep(25);
+                                NativeMethods.PostMessage(h, WM_SIZE, sizeType, lpExact);
+                            }
+
+                            NativeMethods.RedrawWindow(
+                                h, IntPtr.Zero, IntPtr.Zero,
+                                NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_ERASE | NativeMethods.RDW_ALLCHILDREN);
+                        }
                     }
                 }
                 catch
@@ -717,8 +783,17 @@ namespace StageManagerWin
                     if (NativeMethods.GetWindowPlacement(mw.Handle, ref wp) &&
                         (wp.flags & NativeMethods.WPF_RESTORETOMAXIMIZED) != 0)
                     {
-                        NativeMethods.ShowWindowAsync(mw.Handle, NativeMethods.SW_SHOWMAXIMIZED);
-                        NativeMethods.ForceForegroundWindow(mw.Handle);
+                        if (IsQtOrGpuSwapChainWindow(mw))
+                        {
+                            NativeMethods.ShowWindow(mw.Handle, NativeMethods.SW_SHOWMAXIMIZED);
+                            NativeMethods.ForceForegroundWindow(mw.Handle);
+                            ScheduleForceRedrawActiveGroup(grp);
+                        }
+                        else
+                        {
+                            NativeMethods.ShowWindowAsync(mw.Handle, NativeMethods.SW_SHOWMAXIMIZED);
+                            NativeMethods.ForceForegroundWindow(mw.Handle);
+                        }
                         nonCompIdx--;
                         continue;
                     }
