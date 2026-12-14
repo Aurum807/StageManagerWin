@@ -61,16 +61,16 @@ namespace StageManagerWin
             Border outer = new Border
             {
                 CornerRadius = new CornerRadius(18),
-                Background = new SolidColorBrush(Color.FromArgb(248, 22, 25, 34)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(250, 246, 248, 252)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 214, 222, 236)),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(12),
                 Effect = new DropShadowEffect
                 {
-                    Color = Colors.Black,
+                    Color = Color.FromArgb(255, 18, 28, 48),
                     BlurRadius = 26,
                     ShadowDepth = 6,
-                    Opacity = 0.68
+                    Opacity = 0.24
                 }
             };
 
@@ -79,7 +79,9 @@ namespace StageManagerWin
             // Title bar
             Border titleBar = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 228, 234, 244)),
+                BorderThickness = new Thickness(0, 0, 0, 1),
                 CornerRadius = new CornerRadius(17, 17, 0, 0),
                 Padding = new Thickness(18, 13, 14, 13)
             };
@@ -115,7 +117,7 @@ namespace StageManagerWin
             titleLeft.Children.Add(new TextBlock
             {
                 Text = "欢迎使用 StageManagerWin · 安装与快捷键引导",
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
                 FontFamily = uiFont,
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 14.5,
@@ -129,8 +131,8 @@ namespace StageManagerWin
                 Width = 26,
                 Height = 26,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Foreground = new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)),
-                Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 86, 98, 118)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 238, 242, 248)),
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand
             };
@@ -147,7 +149,9 @@ namespace StageManagerWin
             // Bottom action bar
             Border footer = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 228, 234, 244)),
+                BorderThickness = new Thickness(0, 1, 0, 0),
                 CornerRadius = new CornerRadius(0, 0, 17, 17),
                 Padding = new Thickness(18, 10, 18, 12)
             };
@@ -157,7 +161,7 @@ namespace StageManagerWin
             {
                 Content = "下次启动不再显示此引导（可在设置中随时重开）",
                 IsChecked = true,
-                Foreground = new SolidColorBrush(Color.FromArgb(205, 218, 226, 240)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 72, 84, 104)),
                 FontFamily = uiFont,
                 FontSize = 11.8,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -258,7 +262,7 @@ namespace StageManagerWin
             fbPanel.Children.Add(new TextBlock
             {
                 Text = "如在使用过程中遇到任何 Bug、界面异常或功能建议，欢迎发送邮件至下方邮箱，或直接前往 GitHub 提交 Issue（设置面板内也可随时访问）：",
-                Foreground = new SolidColorBrush(Color.FromArgb(215, 218, 226, 240)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 82, 94, 114)),
                 FontFamily = uiFont,
                 FontSize = 12.2,
                 TextWrapping = TextWrapping.Wrap,
@@ -270,8 +274,8 @@ namespace StageManagerWin
             Border emailBadge = new Border
             {
                 CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(Color.FromArgb(48, 88, 166, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(90, 120, 185, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 236, 244, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 186, 212, 252)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10, 5, 10, 5),
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -279,7 +283,7 @@ namespace StageManagerWin
                 Child = new TextBlock
                 {
                     Text = "✉  " + AppSettings.FeedbackEmail,
-                    Foreground = new SolidColorBrush(Color.FromArgb(255, 168, 214, 255)),
+                    Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 104, 219)),
                     FontFamily = uiFont,
                     FontWeight = FontWeights.SemiBold,
                     FontSize = 12.5
@@ -352,7 +356,7 @@ namespace StageManagerWin
             pickerLeft.Children.Add(new TextBlock
             {
                 Text = "启动 / 暂停快捷键：",
-                Foreground = new SolidColorBrush(Color.FromArgb(225, 232, 238, 248)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 42, 52, 68)),
                 FontFamily = uiFont,
                 FontSize = 12.5,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -409,8 +413,8 @@ namespace StageManagerWin
             _conflictStatusBanner = new Border
             {
                 CornerRadius = new CornerRadius(9),
-                Background = new SolidColorBrush(Color.FromArgb(40, 70, 200, 120)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(110, 70, 215, 130)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 234, 251, 240)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 134, 239, 172)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 8, 12, 8)
             };
@@ -418,7 +422,7 @@ namespace StageManagerWin
             _conflictStatusText = new TextBlock
             {
                 Text = "正在检测全局快捷键占用状态...",
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 106, 54)),
                 FontFamily = uiFont,
                 FontSize = 12.2,
                 TextWrapping = TextWrapping.Wrap,
@@ -448,8 +452,8 @@ namespace StageManagerWin
             _actionPromptBox = new Border
             {
                 CornerRadius = new CornerRadius(12),
-                Background = new SolidColorBrush(Color.FromArgb(55, 58, 132, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(160, 105, 178, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 235, 243, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 96, 165, 250)),
                 BorderThickness = new Thickness(1.5),
                 Padding = new Thickness(16, 14, 16, 14),
                 Margin = new Thickness(0, 2, 0, 2)
@@ -458,7 +462,7 @@ namespace StageManagerWin
             _actionPromptTitle = new TextBlock
             {
                 Text = "请手动按下 " + _settings.GetHotkeyDisplayText() + " 启动台前调度",
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 29, 78, 216)),
                 FontFamily = uiFont,
                 FontWeight = FontWeights.Bold,
                 FontSize = 15,
@@ -468,7 +472,7 @@ namespace StageManagerWin
             _actionPromptSub = new TextBlock
             {
                 Text = "手动触发一次快捷键以验证可用性并立即进入台前调度（后续按同一快捷键可随时暂停/恢复）",
-                Foreground = new SolidColorBrush(Color.FromArgb(220, 215, 232, 255)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 64, 96, 152)),
                 FontFamily = uiFont,
                 FontSize = 11.8,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -568,12 +572,15 @@ namespace StageManagerWin
                 _hotkeyRegistered = true;
                 _recommendedPreset = null;
                 _autoSwitchBtn.Visibility = Visibility.Collapsed;
-                _conflictStatusBanner.Background = new SolidColorBrush(Color.FromArgb(44, 52, 199, 89));
-                _conflictStatusBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(130, 72, 218, 112));
+                _conflictStatusBanner.Background = new SolidColorBrush(Color.FromArgb(255, 234, 251, 240));
+                _conflictStatusBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 134, 239, 172));
+                _conflictStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 106, 54));
                 _conflictStatusText.Text = string.Format("✓ 检测通过：快捷键 {0} 未被占用，可以正常使用！", disp);
 
-                _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(58, 58, 132, 255));
-                _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(170, 108, 182, 255));
+                _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(255, 235, 243, 255));
+                _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 96, 165, 250));
+                _actionPromptTitle.Foreground = new SolidColorBrush(Color.FromArgb(255, 29, 78, 216));
+                _actionPromptSub.Foreground = new SolidColorBrush(Color.FromArgb(255, 64, 96, 152));
                 _actionPromptTitle.Text = _isReplayMode
                     ? string.Format("请手动按下 {0} 测试快捷键响应", disp)
                     : string.Format("请现在手动按下 {0} 启动台前调度", disp);
@@ -586,8 +593,9 @@ namespace StageManagerWin
                 _hotkeyRegistered = false;
                 _recommendedPreset = FindAvailablePreset(hwnd, _settings.ToggleHotkeyPreset);
 
-                _conflictStatusBanner.Background = new SolidColorBrush(Color.FromArgb(52, 235, 78, 66));
-                _conflictStatusBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(155, 255, 112, 98));
+                _conflictStatusBanner.Background = new SolidColorBrush(Color.FromArgb(255, 254, 242, 242));
+                _conflictStatusBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 252, 165, 165));
+                _conflictStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 185, 28, 28));
 
                 if (!string.IsNullOrEmpty(_recommendedPreset))
                 {
@@ -604,8 +612,10 @@ namespace StageManagerWin
                     _autoSwitchBtn.Visibility = Visibility.Collapsed;
                 }
 
-                _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(40, 235, 145, 52));
-                _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(145, 255, 178, 86));
+                _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(255, 255, 247, 237));
+                _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 253, 186, 116));
+                _actionPromptTitle.Foreground = new SolidColorBrush(Color.FromArgb(255, 194, 65, 12));
+                _actionPromptSub.Foreground = new SolidColorBrush(Color.FromArgb(255, 154, 82, 42));
                 _actionPromptTitle.Text = "请先解决上方快捷键冲突";
                 _actionPromptSub.Text = "切换至无冲突的快捷键后，再手动按下快捷键即可启动台前调度";
             }
@@ -641,8 +651,10 @@ namespace StageManagerWin
                     _hotkeyTriggered = true;
                     UnregisterTestHotkey();
 
-                    _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(72, 46, 204, 113));
-                    _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(190, 96, 235, 152));
+                    _actionPromptBox.Background = new SolidColorBrush(Color.FromArgb(255, 230, 250, 238));
+                    _actionPromptBox.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 74, 222, 128));
+                    _actionPromptTitle.Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 128, 61));
+                    _actionPromptSub.Foreground = new SolidColorBrush(Color.FromArgb(255, 34, 116, 68));
                     _actionPromptTitle.Text = _isReplayMode
                         ? "✓ 快捷键测试通过！"
                         : "✓ 快捷键触发成功！正在启动台前调度...";
@@ -682,8 +694,8 @@ namespace StageManagerWin
             return new Border
             {
                 CornerRadius = new CornerRadius(12),
-                Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 224, 231, 242)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 11, 14, 11),
                 Margin = new Thickness(0, 0, 0, 10)
@@ -695,7 +707,7 @@ namespace StageManagerWin
             return new TextBlock
             {
                 Text = text,
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
                 FontFamily = font,
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 13.2,
@@ -712,7 +724,7 @@ namespace StageManagerWin
             chipText = new TextBlock
             {
                 Text = keyLabel,
-                Foreground = new SolidColorBrush(Color.FromArgb(255, 166, 214, 255)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 104, 219)),
                 FontFamily = font,
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 11.5,
@@ -722,8 +734,8 @@ namespace StageManagerWin
             Border chip = new Border
             {
                 CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(Color.FromArgb(46, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 236, 244, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 198, 218, 248)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(7, 3, 7, 3),
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -736,7 +748,7 @@ namespace StageManagerWin
             TextBlock descBlock = new TextBlock
             {
                 Text = desc,
-                Foreground = new SolidColorBrush(Color.FromArgb(220, 224, 232, 245)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 62, 74, 94)),
                 FontFamily = font,
                 FontSize = 11.8,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -754,9 +766,9 @@ namespace StageManagerWin
             {
                 Content = text,
                 Padding = new Thickness(10, 5, 10, 5),
-                Foreground = new SolidColorBrush(Color.FromArgb(235, 235, 242, 252)),
-                Background = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 50, 68)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 238, 242, 248)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 212, 220, 234)),
                 BorderThickness = new Thickness(1),
                 FontFamily = font,
                 FontSize = 11.8,
@@ -771,7 +783,7 @@ namespace StageManagerWin
                 Content = text,
                 Padding = new Thickness(10, 5, 10, 5),
                 Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(220, 48, 128, 245)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 37, 99, 235)),
                 BorderThickness = new Thickness(0),
                 FontFamily = font,
                 FontWeight = FontWeights.SemiBold,
@@ -799,28 +811,28 @@ namespace StageManagerWin
         {
             bool isTop = _settings.IsTopMode;
             _leftPreviewCard.BorderBrush = new SolidColorBrush(!isTop
-                ? Color.FromArgb(230, 88, 166, 255)
-                : Color.FromArgb(48, 255, 255, 255));
+                ? Color.FromArgb(255, 37, 99, 235)
+                : Color.FromArgb(255, 218, 226, 238));
             _leftPreviewCard.BorderThickness = new Thickness(!isTop ? 1.8 : 1.0);
             _leftPreviewCard.Background = new SolidColorBrush(!isTop
-                ? Color.FromArgb(42, 68, 145, 255)
-                : Color.FromArgb(20, 255, 255, 255));
+                ? Color.FromArgb(255, 238, 245, 255)
+                : Color.FromArgb(255, 248, 250, 253));
             _leftPreviewBadge.Text = !isTop ? "当前默认" : "点击切换";
             _leftPreviewBadge.Foreground = new SolidColorBrush(!isTop
-                ? Color.FromArgb(255, 132, 200, 255)
-                : Color.FromArgb(165, 200, 210, 225));
+                ? Color.FromArgb(255, 37, 99, 235)
+                : Color.FromArgb(255, 118, 130, 150));
 
             _topPreviewCard.BorderBrush = new SolidColorBrush(isTop
-                ? Color.FromArgb(230, 88, 166, 255)
-                : Color.FromArgb(48, 255, 255, 255));
+                ? Color.FromArgb(255, 37, 99, 235)
+                : Color.FromArgb(255, 218, 226, 238));
             _topPreviewCard.BorderThickness = new Thickness(isTop ? 1.8 : 1.0);
             _topPreviewCard.Background = new SolidColorBrush(isTop
-                ? Color.FromArgb(42, 68, 145, 255)
-                : Color.FromArgb(20, 255, 255, 255));
+                ? Color.FromArgb(255, 238, 245, 255)
+                : Color.FromArgb(255, 248, 250, 253));
             _topPreviewBadge.Text = isTop ? "当前默认" : "点击切换";
             _topPreviewBadge.Foreground = new SolidColorBrush(isTop
-                ? Color.FromArgb(255, 132, 200, 255)
-                : Color.FromArgb(165, 200, 210, 225));
+                ? Color.FromArgb(255, 37, 99, 235)
+                : Color.FromArgb(255, 118, 130, 150));
         }
 
         private static Border BuildModePreviewCard(
@@ -1003,7 +1015,7 @@ namespace StageManagerWin
             caption.Children.Add(new TextBlock
             {
                 Text = topMode ? "顶部模式（卡片居上 · 应用居下）" : "左侧模式（卡片居左 · 应用居右）",
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
                 FontFamily = uiFont,
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 11.6,

@@ -240,13 +240,56 @@ namespace StageManagerWin
             }
         }
 
+        private const uint SWP_FRAMECHANGED = 0x0020;
+
         public void ReapplyActiveLayout()
         {
             if (_settings.Enabled && _activeGroup != null)
             {
                 _suppressEventsUntil = DateTime.UtcNow.AddMilliseconds(400);
                 PositionGroupInCenterStage(_activeGroup, true);
+                ScheduleForceRedrawActiveGroup(_activeGroup);
             }
+        }
+
+        private void ScheduleForceRedrawActiveGroup(StageGroup grp)
+        {
+            if (grp == null) return;
+            List<IntPtr> handles = new List<IntPtr>();
+            for (int i = 0; i < grp.Windows.Count; i++)
+            {
+                ManagedWindow mw = grp.Windows[i];
+                if (mw != null && !mw.IsFloatingCompanion && NativeMethods.IsWindow(mw.Handle) && !NativeMethods.IsIconic(mw.Handle))
+                {
+                    handles.Add(mw.Handle);
+                }
+            }
+            if (handles.Count == 0) return;
+
+            Task.Factory.StartNew(delegate
+            {
+                try
+                {
+                    // Wait briefly for Windows AppBar / WM_DISPLAYCHANGE work-area resize to settle,
+                    // then nudge GPU/Electron/Chromium apps to repaint their swap chain (prevents solid-color blank frames)
+                    Thread.Sleep(140);
+                    for (int i = 0; i < handles.Count; i++)
+                    {
+                        IntPtr h = handles[i];
+                        if (!NativeMethods.IsWindow(h) || NativeMethods.IsIconic(h)) continue;
+                        NativeMethods.SetWindowPos(
+                            h, IntPtr.Zero, 0, 0, 0, 0,
+                            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER |
+                            NativeMethods.SWP_NOACTIVATE | SWP_FRAMECHANGED | NativeMethods.SWP_ASYNCWINDOWPOS);
+                        NativeMethods.RedrawWindow(
+                            h, IntPtr.Zero, IntPtr.Zero,
+                            NativeMethods.RDW_INVALIDATE | NativeMethods.RDW_FRAME | NativeMethods.RDW_ALLCHILDREN);
+                    }
+                }
+                catch
+                {
+                }
+            });
         }
 
         public void MinimizeAllManagedWindows()

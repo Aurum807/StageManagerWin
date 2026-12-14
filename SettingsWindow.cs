@@ -59,16 +59,16 @@ namespace StageManagerWin
             Border outer = new Border
             {
                 CornerRadius = new CornerRadius(16),
-                Background = new SolidColorBrush(Color.FromArgb(245, 24, 27, 36)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(75, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(250, 246, 248, 252)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 214, 222, 236)),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(12),
                 Effect = new DropShadowEffect
                 {
-                    Color = Colors.Black,
+                    Color = Color.FromArgb(255, 18, 28, 48),
                     BlurRadius = 24,
                     ShadowDepth = 6,
-                    Opacity = 0.65
+                    Opacity = 0.24
                 }
             };
 
@@ -76,7 +76,9 @@ namespace StageManagerWin
 
             Border titleBar = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 228, 234, 244)),
+                BorderThickness = new Thickness(0, 0, 0, 1),
                 CornerRadius = new CornerRadius(15, 15, 0, 0),
                 Padding = new Thickness(16, 12, 12, 12)
             };
@@ -89,8 +91,9 @@ namespace StageManagerWin
             titleGrid.Children.Add(new TextBlock
             {
                 Text = "台前调度 (Stage Manager) 设置",
-                Foreground = Brushes.White,
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 14,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -101,8 +104,8 @@ namespace StageManagerWin
                 Width = 26,
                 Height = 26,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Foreground = new SolidColorBrush(Color.FromArgb(215, 255, 255, 255)),
-                Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 86, 98, 118)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 238, 242, 248)),
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand
             };
@@ -133,8 +136,8 @@ namespace StageManagerWin
             Border modeCard = new Border
             {
                 CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromArgb(35, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 224, 231, 242)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 8, 12, 8),
                 Margin = new Thickness(0, 6, 0, 8)
@@ -143,8 +146,9 @@ namespace StageManagerWin
             modePanel.Children.Add(new TextBlock
             {
                 Text = "台前调度位置模式",
-                Foreground = new SolidColorBrush(Color.FromArgb(220, 225, 232, 245)),
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12.5,
                 Margin = new Thickness(0, 0, 0, 6)
             });
@@ -155,7 +159,7 @@ namespace StageManagerWin
                 Content = "左侧模式 (应用居右)",
                 GroupName = "StripPos",
                 IsChecked = !_settings.IsTopMode,
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 48, 66)),
                 FontSize = 12.5,
                 Margin = new Thickness(0, 0, 22, 0),
                 Cursor = Cursors.Hand
@@ -167,7 +171,7 @@ namespace StageManagerWin
                 Content = "顶部模式 (应用居下)",
                 GroupName = "StripPos",
                 IsChecked = _settings.IsTopMode,
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 48, 66)),
                 FontSize = 12.5,
                 Cursor = Cursors.Hand
             };
@@ -217,7 +221,7 @@ namespace StageManagerWin
             body.Children.Add(new Border
             {
                 Height = 1,
-                Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 224, 231, 242)),
                 Margin = new Thickness(0, 8, 0, 10)
             });
 
@@ -239,8 +243,8 @@ namespace StageManagerWin
             Border hotkeyCard = new Border
             {
                 CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 224, 231, 242)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 9, 12, 9),
                 Margin = new Thickness(0, 6, 0, 8)
@@ -250,8 +254,9 @@ namespace StageManagerWin
             hkHeader.Children.Add(new TextBlock
             {
                 Text = "全局快捷键与冲突检测",
-                Foreground = new SolidColorBrush(Color.FromArgb(230, 232, 238, 248)),
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12.5,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left
@@ -262,9 +267,10 @@ namespace StageManagerWin
                 Content = "打开引导与教学",
                 Padding = new Thickness(8, 3, 8, 3),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Foreground = new SolidColorBrush(Color.FromArgb(245, 165, 212, 255)),
-                Background = new SolidColorBrush(Color.FromArgb(45, 88, 166, 255)),
-                BorderThickness = new Thickness(0),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 104, 219)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 236, 244, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 198, 218, 248)),
+                BorderThickness = new Thickness(1),
                 FontSize = 11.2,
                 Cursor = Cursors.Hand
             };
@@ -311,9 +317,10 @@ namespace StageManagerWin
                 Content = "检测并生效",
                 Padding = new Thickness(9, 4, 9, 4),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
-                BorderThickness = new Thickness(0),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 50, 68)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 238, 242, 248)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 212, 220, 234)),
+                BorderThickness = new Thickness(1),
                 FontSize = 11.5,
                 Cursor = Cursors.Hand
             };
@@ -324,7 +331,7 @@ namespace StageManagerWin
             _hotkeyStatusText = new TextBlock
             {
                 Text = "当前快捷键：" + _settings.GetHotkeyDisplayText() + "（暂停/恢复）",
-                Foreground = new SolidColorBrush(Color.FromArgb(200, 175, 215, 185)),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 128, 61)),
                 FontSize = 11.2,
                 Margin = new Thickness(0, 5, 0, 0),
                 TextWrapping = TextWrapping.Wrap
@@ -337,8 +344,8 @@ namespace StageManagerWin
             Border feedbackCard = new Border
             {
                 CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromArgb(30, 88, 166, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(65, 118, 185, 255)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 240, 246, 255)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 198, 218, 248)),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 9, 12, 10),
                 Margin = new Thickness(0, 0, 0, 8)
@@ -347,8 +354,9 @@ namespace StageManagerWin
             fbPanel.Children.Add(new TextBlock
             {
                 Text = "问题反馈与联系支持",
-                Foreground = Brushes.White,
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 32, 48)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12.5,
                 Margin = new Thickness(0, 0, 0, 5)
             });
@@ -357,8 +365,9 @@ namespace StageManagerWin
             mailRow.Children.Add(new TextBlock
             {
                 Text = "反馈邮箱：" + AppSettings.FeedbackEmail,
-                Foreground = new SolidColorBrush(Color.FromArgb(245, 180, 220, 255)),
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 104, 219)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left
@@ -373,9 +382,10 @@ namespace StageManagerWin
             {
                 Content = "复制邮箱",
                 Padding = new Thickness(8, 3, 8, 3),
-                Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(52, 255, 255, 255)),
-                BorderThickness = new Thickness(0),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 50, 68)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 206, 216, 232)),
+                BorderThickness = new Thickness(1),
                 FontSize = 11.2,
                 Cursor = Cursors.Hand
             };
@@ -402,9 +412,10 @@ namespace StageManagerWin
                 Content = "发邮件",
                 Padding = new Thickness(8, 3, 8, 3),
                 Margin = new Thickness(5, 0, 0, 0),
-                Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(52, 255, 255, 255)),
-                BorderThickness = new Thickness(0),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 38, 50, 68)),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 206, 216, 232)),
+                BorderThickness = new Thickness(1),
                 FontSize = 11.2,
                 Cursor = Cursors.Hand
             };
@@ -421,9 +432,10 @@ namespace StageManagerWin
                 Content = "↗ 前往 GitHub 反馈页面 (提交 Bug / 建议)",
                 Height = 30,
                 Foreground = Brushes.White,
-                Background = new SolidColorBrush(Color.FromArgb(215, 48, 128, 245)),
+                Background = new SolidColorBrush(Color.FromArgb(255, 37, 99, 235)),
                 BorderThickness = new Thickness(0),
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12,
                 Cursor = Cursors.Hand
             };
@@ -496,7 +508,7 @@ namespace StageManagerWin
                     }
                 }
                 _hotkeyStatusText.Text = "当前快捷键：" + _settings.GetHotkeyDisplayText() + "（暂停/恢复）";
-                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(200, 175, 215, 185));
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 128, 61));
             }
             finally
             {
@@ -512,12 +524,12 @@ namespace StageManagerWin
             if (ok)
             {
                 _hotkeyStatusText.Text = "✓ 检测通过：" + _settings.GetHotkeyDisplayText() + " 已生效且无冲突";
-                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 115, 235, 150));
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 21, 128, 61));
             }
             else
             {
                 _hotkeyStatusText.Text = "⚠ 检测到冲突：" + _settings.GetHotkeyDisplayText() + " 已被其他程序占用，请更换其他组合";
-                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 130, 120));
+                _hotkeyStatusText.Foreground = new SolidColorBrush(Color.FromArgb(255, 185, 28, 28));
             }
         }
 
@@ -552,8 +564,8 @@ namespace StageManagerWin
             {
                 Content = label,
                 IsChecked = isChecked,
-                Foreground = new SolidColorBrush(Color.FromArgb(235, 240, 244, 252)),
-                FontFamily = new FontFamily("Segoe UI"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 34, 44, 62)),
+                FontFamily = new FontFamily("MiSans, Segoe UI"),
                 FontSize = 12.8,
                 Margin = new Thickness(0, 5, 0, 5),
                 Cursor = Cursors.Hand
@@ -570,8 +582,8 @@ namespace StageManagerWin
             top.Children.Add(new TextBlock
             {
                 Text = label,
-                Foreground = new SolidColorBrush(Color.FromArgb(220, 225, 232, 245)),
-                FontFamily = new FontFamily("Segoe UI"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 42, 52, 68)),
+                FontFamily = new FontFamily("MiSans, Segoe UI"),
                 FontSize = 12.2,
                 HorizontalAlignment = HorizontalAlignment.Left
             });
@@ -579,8 +591,9 @@ namespace StageManagerWin
             valueLabel = new TextBlock
             {
                 Text = string.Format("{0:0}{1}", val, suffix),
-                Foreground = new SolidColorBrush(Color.FromArgb(255, 110, 175, 255)),
-                FontFamily = new FontFamily("Segoe UI Semibold"),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 24, 104, 219)),
+                FontFamily = new FontFamily("MiSans, Segoe UI Semibold"),
+                FontWeight = FontWeights.SemiBold,
                 FontSize = 12.2,
                 HorizontalAlignment = HorizontalAlignment.Right
             };
