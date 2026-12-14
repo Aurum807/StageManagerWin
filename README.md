@@ -2,6 +2,12 @@
 
 A lightweight, native Windows 10/11 desktop application replicating **macOS Stage Manager (台前调度)** and **macOS Launchpad (启动台)**, written in pure C# + WPF + Win32 API with **zero external runtime dependencies** (compiles directly with the built-in .NET Framework 4.x `csc.exe`).
 
+## 🖼️ Preview / 模式示意
+
+| 左侧模式 · Left Mode（卡片居左 · 应用居右） | 顶部模式 · Top Mode（卡片居上 · 应用居下） |
+| :---: | :---: |
+| ![Left Mode](assets/mode-left.png) | ![Top Mode](assets/mode-top.png) |
+
 ## 🚀 Download & Install / 下载与安装
 
 ### Option 1: Direct Download (Recommended / 推荐直接下载运行)
