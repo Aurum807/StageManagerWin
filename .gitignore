@@ -1,0 +1,10 @@
+# Build outputs (can be rebuilt via build.ps1 / package.ps1)
+StageManagerWin.exe
+release/
+*.pdb
+*.log
+*.user
+*.suo
+.vs/
+bin/
+obj/
