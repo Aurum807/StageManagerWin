@@ -2,6 +2,18 @@
 
 A lightweight, native Windows 10/11 desktop application replicating **macOS Stage Manager (台前调度)** and **macOS Launchpad (启动台)**, written in pure C# + WPF + Win32 API with **zero external runtime dependencies** (compiles directly with the built-in .NET Framework 4.x `csc.exe`).
 
+## 🚀 Download & Install / 下载与安装
+
+### Option 1: Direct Download (Recommended / 推荐直接下载运行)
+1. Go to the **[Releases](https://github.com/Aurum807/StageManagerWin/releases/latest)** page.
+2. Download either:
+   - **`StageManagerWin.exe`** — single-file portable executable, double-click to run directly (单文件绿色版，双击即用).
+   - **`StageManagerWin-v1.0.0-win-x64.zip`** — full release archive including `StageManagerWin.exe`, one-click startup/uninstall scripts, and quick-restore helper (完整发行包，含开机自启脚本与紧急恢复脚本).
+3. No installation or extra runtime required on Windows 10 / Windows 11. Press `Ctrl + Alt + S` anytime to pause/resume Stage Manager.
+
+### Option 2: Build from Source / 从源码一键编译
+No Visual Studio or .NET SDK installation is required — just run `.\build.ps1` in PowerShell (see [Build & Package](#-build--package) below).
+
 ## ✨ Features
 
 - **Authentic Stage Manager Strip (Left Mode & Top Mode)**
