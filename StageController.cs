@@ -254,8 +254,64 @@ namespace StageManagerWin
             if (_settings.Enabled && _activeGroup != null)
             {
                 _suppressEventsUntil = DateTime.UtcNow.AddMilliseconds(400);
-                PositionGroupInCenterStage(_activeGroup, true);
-                ScheduleBlankScreenDetectAndRepair(_activeGroup, 200);
+                // Cancel any in-flight slide animation so windows snap cleanly to the new target proportion in one step
+                Interlocked.Increment(ref _slideAnimGen);
+                SnapActiveGroupToTargetStage(_activeGroup);
+                ScheduleBlankScreenDetectAndRepair(_activeGroup, 220);
+            }
+        }
+
+        /// <summary>
+        /// Immediately sets active windows to the post-switch target stage proportion in a single step
+        /// (eliminating two-step resize twitching when toggling Left <-> Top mode).
+        /// </summary>
+        private void SnapActiveGroupToTargetStage(StageGroup grp)
+        {
+            Rectangle stage = GetCenterStageBoundsPx();
+            int nonCompTotal = grp.NonCompanionCount;
+            int idx = 0;
+
+            for (int i = 0; i < grp.Windows.Count; i++)
+            {
+                ManagedWindow mw = grp.Windows[i];
+                if (mw == null || mw.IsFloatingCompanion) continue;
+                if (!NativeMethods.IsWindow(mw.Handle) || NativeMethods.IsIconic(mw.Handle)) continue;
+
+                if (NativeMethods.IsZoomed(mw.Handle))
+                {
+                    // Account for invisible Windows 10/11 DWM resize border (~7px on maximized windows)
+                    NativeMethods.RECT curW, curExt;
+                    int padL = 0, padT = 0, padR = 0, padB = 0;
+                    if (NativeMethods.GetWindowRect(mw.Handle, out curW) &&
+                        NativeMethods.DwmGetWindowAttribute(
+                            mw.Handle,
+                            NativeMethods.DWMWA_EXTENDED_FRAME_BOUNDS,
+                            out curExt,
+                            System.Runtime.InteropServices.Marshal.SizeOf(typeof(NativeMethods.RECT))) == 0)
+                    {
+                        padL = Math.Max(0, curExt.Left - curW.Left);
+                        padT = Math.Max(0, curExt.Top - curW.Top);
+                        padR = Math.Max(0, curW.Right - curExt.Right);
+                        padB = Math.Max(0, curW.Bottom - curExt.Bottom);
+                    }
+                    int targetX = stage.Left - padL;
+                    int targetY = stage.Top - padT;
+                    int targetW = stage.Width + padL + padR;
+                    int targetH = stage.Height + padT + padB;
+
+                    NativeMethods.SetWindowPos(
+                        mw.Handle, IntPtr.Zero,
+                        targetX, targetY, targetW, targetH,
+                        NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+                }
+                else
+                {
+                    Rectangle target = ComputeTargetRectForWindow(mw, stage, idx++, nonCompTotal, false);
+                    NativeMethods.SetWindowPos(
+                        mw.Handle, IntPtr.Zero,
+                        target.Left, target.Top, target.Width, target.Height,
+                        NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+                }
             }
         }
 

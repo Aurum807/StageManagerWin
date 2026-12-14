@@ -957,55 +957,54 @@ namespace StageManagerWin
             if (_isExiting || _isSwitchingMode) return;
             _isSwitchingMode = true;
 
-            Action performSwitch = delegate
+            try
             {
-                try
+                // 1. Atomically hide old-edge strip immediately (no lingering old strip while workspace flips)
+                StopDwmSlide();
+                _displayChangeDebounce.Stop();
+                IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                if (hwnd != IntPtr.Zero)
                 {
-                    // Ensure window is strictly hidden and old-edge AppBar is cleanly released BEFORE flipping geometry
-                    StopDwmSlide();
-                    _displayChangeDebounce.Stop();
-                    Visibility = Visibility.Hidden;
-                    UnregisterAppBar();
-
-                    if (onModeFlipped != null) onModeFlipped();
-                    _lastAppliedTopMode = _settings.IsTopMode;
-
-                    if (!_settings.Enabled)
-                    {
-                        _isSwitchingMode = false;
-                        return;
-                    }
-
-                    // Rebuild new-edge geometry, offline blurred wallpaper, AppBar, and cards while completely hidden
-                    UpdateGeometryAndBackdrop();
-                    RefreshCardsInternal(false, false);
-                    UpdateLayout();
-
-                    if (onLayoutUpdated != null) onLayoutUpdated();
-
-                    if (!_settings.AutoHideStrip)
-                    {
-                        PlayShowAnimation();
-                    }
-                    else
-                    {
-                        Visibility = Visibility.Visible;
-                        ApplyStripRevealState(false, false);
-                    }
+                    NativeMethods.SetWindowPos(
+                        hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                        NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER |
+                        NativeMethods.SWP_NOACTIVATE | SWP_HIDEWINDOW);
                 }
-                finally
+                Visibility = Visibility.Hidden;
+
+                // 2. Flip mode IMMEDIATELY on click (NEVER call UnregisterAppBar/ABM_REMOVE here —
+                //    updating the existing AppBar directly via ABM_SETPOS moves ABE_LEFT <-> ABE_TOP
+                //    in ONE atomic work-area transition so maximized apps NEVER twitch through full-screen!)
+                if (onModeFlipped != null) onModeFlipped();
+                _lastAppliedTopMode = _settings.IsTopMode;
+
+                if (!_settings.Enabled)
                 {
-                    _isSwitchingMode = false;
+                    return;
                 }
-            };
 
-            if (Visibility == Visibility.Visible && !_settings.AutoHideStrip && _settings.Enabled)
-            {
-                PlayHideAnimation(performSwitch);
+                // 3. Rebuild new-edge geometry, single-step atomic AppBar, offline blurred wallpaper, and cards while hidden
+                UpdateGeometryAndBackdrop();
+                RefreshCardsInternal(false, false);
+                UpdateLayout();
+
+                // 4. Immediately snap active app window directly to the target post-switch full-screen proportion
+                if (onLayoutUpdated != null) onLayoutUpdated();
+
+                // 5. Slide the new-edge strip smoothly into place
+                if (!_settings.AutoHideStrip)
+                {
+                    PlayShowAnimation();
+                }
+                else
+                {
+                    Visibility = Visibility.Visible;
+                    ApplyStripRevealState(false, false);
+                }
             }
-            else
+            finally
             {
-                performSwitch();
+                _isSwitchingMode = false;
             }
         }
 
@@ -1025,10 +1024,9 @@ namespace StageManagerWin
             bool modeChanged = (_lastAppliedTopMode != _settings.IsTopMode);
             if (modeChanged)
             {
-                // Hide and release old-edge AppBar first so changing Left <-> Top NEVER flashes distorted geometry
+                // Hide strip first WITHOUT calling UnregisterAppBar so AppBar switches edge in one atomic step!
                 StopDwmSlide();
                 Visibility = Visibility.Hidden;
-                UnregisterAppBar();
                 _lastAppliedTopMode = _settings.IsTopMode;
                 playEnterAnim = true;
             }
