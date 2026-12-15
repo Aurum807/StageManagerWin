@@ -24,9 +24,10 @@ No Visual Studio or .NET SDK installation is required — just run `.\build.ps1`
 ## ✨ Features
 
 - **Authentic Stage Manager Strip (Left Mode & Top Mode)**
-  - Switch live between **Left Mode** (vertical strip on the left) and **Top Mode** (horizontal strip on the top).
+  - Switch live between **Left Mode** (vertical strip on the left) and **Top Mode** (horizontal strip on the top) with single-step atomic AppBar edge switching and instant target-proportion window snap (zero twitching).
   - **2× Retina 3D-tilted rounded cards** (`Viewport3D` + `Viewport2DVisual3D`) with hover straighten/glow, card recycling pool, and customizable card count (`3–7`).
-  - **Seamless feathered-blur wallpaper backdrop** (offline 3-pass separable box blur + 9-stop cosine S-curve opacity mask, zero hard divider line, pinned strictly to `HWND_BOTTOM` so foreground maximized apps are never obscured).
+  - **Seamless feathered-blur wallpaper backdrop** (offline 3-pass separable box blur with `TileFlipXY` edge-clamping + 9-stop cosine S-curve opacity mask, zero dark border bleed, pinned strictly to `HWND_BOTTOM` so foreground maximized apps are never obscured).
+  - **Wallpaper Engine Live Wallpaper Compatible (兼容 Wallpaper Engine 动态壁纸)**: Desktop icon hiding uses native Explorer `WM_COMMAND 0x7402` without ever modifying `WorkerW` / `SHELLDLL_DefView` layering or transparency, keeping Wallpaper Engine live wallpapers running cleanly with zero black-screen conflicts; Launchpad also blurs the live current screen directly so dynamic wallpapers show through smoothly.
   - **MiSans Tabular Clock + Gregorian & Chinese Lunar Date** (8-slot fixed-width tabular numerals so `HH:mm` never jitters when seconds tick).
 - **Native Windows AppBar Integration**
   - Reserves exact screen work area via `SHAppBarMessage` (`ABM_NEW` / `ABM_SETPOS`) so maximizing (`□`) any app automatically fits beside/below the strip while restoring (`❐`) preserves normal window size.
@@ -39,9 +40,14 @@ No Visual Studio or .NET SDK installation is required — just run `.\build.ps1`
   - Built-in quick access & default pinning for **系统设置**, **文件资源管理器**, and **任务管理器**, plus **right-click Pin / Unpin / Hide** on any app icon.
 - **Full Aspect-Ratio, Resolution & DPI Hot-Adaptation**
   - Automatically adapts strip width/height, clock typography, card sizes, and Launchpad grid (`8×5`, `7×5`, `6×5`, `5×5`, `4×6`) across ultrawide, 16:9, 16:10, 4:3/3:2 tablets, portrait screens, and remote desktop sessions.
-- **Smart Window Filtering & Companion Binding**
+- **Smart Window Filtering, Companion Binding & Blank-Screen Self-Healing**
   - Excludes UIPI-elevated windows when non-admin and borderless topmost screenshot overlays (e.g. WeChat `Ctrl+Alt+A`).
   - Supports binding floating companion widgets to their parent app's stage group.
+  - **Real-time Gray/Blank Window Detection & Two-Tier Repair**: Automatically detects GPU/Qt5/Electron swap-chain blank frames (such as WeChat 4.0) after layout/aspect-ratio changes and repairs them automatically.
+
+## 📝 Changelog / 更新日志
+
+See **[CHANGELOG.md](CHANGELOG.md)** for the full version history and release notes.
 
 ## ⌨️ Shortcuts
 
